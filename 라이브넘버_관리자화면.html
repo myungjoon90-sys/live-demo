@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>라이브넘버 관리자 — 데모</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --green:#1a7a4a; --green-dark:#115c37; --green-light:#e8f5ee;
+  --ink:#1c2320; --gray:#5d6b64; --line:#e3e9e5; --bg:#f4f7f5;
+  --amber:#b47708; --amber-bg:#fdf3dc; --red:#c9412c; --red-bg:#fdeae6;
+  --blue:#2263b3; --blue-bg:#e8f0fb; --side:#122b1e;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Pretendard',-apple-system,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.55}
+button{font-family:inherit;cursor:pointer}
+
+/* layout */
+.app{display:flex;min-height:100vh}
+aside{width:216px;background:var(--side);color:#cfe0d6;flex-shrink:0;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{color:#fff;font-size:18px;font-weight:800;padding:4px 10px 18px;letter-spacing:-.3px}
+.logo b{color:#6fd39e}
+.mgroup{font-size:11px;font-weight:700;color:#7d9a8b;padding:14px 10px 6px;letter-spacing:.5px}
+.mitem{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;font-size:13.5px;cursor:pointer;user-select:none}
+.mitem:hover{background:rgba(255,255,255,.07)}
+.mitem.on{background:var(--green);color:#fff;font-weight:700}
+main{flex:1;padding:24px 28px;min-width:0}
+.page{display:none}
+.page.on{display:block}
+h1{font-size:21px;margin-bottom:4px;letter-spacing:-.3px}
+.desc{color:var(--gray);font-size:13px;margin-bottom:18px}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+
+/* common */
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.stat .lb{font-size:12px;color:var(--gray);font-weight:600}
+.stat .v{font-size:24px;font-weight:800;margin-top:2px;letter-spacing:-.5px}
+.stat .s{font-size:12px;color:var(--gray)}
+.btn{background:var(--green);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-size:13.5px;font-weight:700}
+.btn:hover{background:var(--green-dark)}
+.btn.gh{background:#fff;color:var(--green);border:1.5px solid var(--green)}
+.btn.gh:hover{background:var(--green-light)}
+.btn.warn{background:var(--amber-bg);color:var(--amber);border:1px solid #e8cf9a}
+.btn.sm{padding:5px 11px;font-size:12.5px;border-radius:7px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.b-green{background:var(--green-light);color:var(--green)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.b-blue{background:var(--blue-bg);color:var(--blue)}
+.b-gray{background:#eef1ef;color:var(--gray)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:12px;color:var(--gray);text-align:left;padding:9px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafcfa}
+input[type=text],select{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:13.5px;font-family:inherit;background:#fff}
+input:focus,select:focus{outline:2px solid var(--green)}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:#fff;font-size:13px;font-weight:600;color:var(--gray)}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hint{font-size:12px;color:var(--gray);background:var(--green-light);border-radius:8px;padding:8px 12px;margin-top:10px}
+
+/* live room */
+.liveroom{display:grid;grid-template-columns:300px 1fr 280px;gap:14px;align-items:start}
+.panel-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.panel-h h3{font-size:14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);animation:bk 1.3s infinite;margin-right:6px}
+@keyframes bk{50%{opacity:.25}}
+#chatbox{height:430px;overflow-y:auto;display:flex;flex-direction:column;gap:5px}
+.cmsg{font-size:13px;padding:6px 9px;border-radius:8px;color:var(--gray)}
+.cmsg b{color:var(--ink);font-weight:600}
+.cmsg.hit{background:var(--green-light);color:var(--green-dark)}
+.cmsg.hit b{color:var(--green-dark)}
+.cmsg.wait{background:var(--amber-bg);color:var(--amber)}
+.cmsg .rk{float:right;font-size:11px;font-weight:700}
+#prodgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:9px;max-height:430px;overflow-y:auto}
+.pcard{border:1.5px solid var(--line);border-radius:11px;padding:10px;cursor:pointer;background:#fff;position:relative}
+.pcard .no{font-size:16px;font-weight:800}
+.pcard .nm{font-size:12px;color:var(--gray);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .pr{font-size:13px;font-weight:700;margin-top:3px}
+.pcard .st{margin-top:6px}
+.pcard.sold{border-color:#cbd4ce;background:#f3f5f4;opacity:.75}
+.pcard.rsv{border-color:var(--green);background:var(--green-light)}
+.pcard .wq{position:absolute;top:7px;right:8px;font-size:10.5px;font-weight:700;color:var(--amber)}
+.sideblock{margin-bottom:14px}
+.kv{display:flex;justify-content:space-between;padding:6px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+.kv:last-child{border:none}
+.kv b{font-weight:700}
+#paylist .kv span:first-child{color:var(--gray)}
+
+/* toast */
+#toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--green-light);color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;margin-right:8px}
+@media(max-width:1100px){.liveroom{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo">라이브<b>넘버</b> <span style="font-size:10px;font-weight:500;color:#7d9a8b">관리자 데모</span></div>
+  <div class="mgroup">홈</div>
+  <div class="mitem on" data-p="dash">📊 대시보드</div>
+  <div class="mgroup">방송</div>
+  <div class="mitem" data-p="live">🔴 라이브 상황실</div>
+  <div class="mitem" data-p="collect">📡 채팅 수집 설정</div>
+  <div class="mitem" data-p="sessions">🗓️ 라이브 회차 관리</div>
+  <div class="mgroup">주문·정산</div>
+  <div class="mitem" data-p="orders">🧾 주문 관리</div>
+  <div class="mitem" data-p="deposits">🏦 입금 자동확인</div>
+  <div class="mitem" data-p="ship">📦 포장·송장</div>
+  <div class="mgroup">자산</div>
+  <div class="mitem" data-p="products">🌱 상품 관리</div>
+  <div class="mitem" data-p="customers">👥 고객 관리</div>
+  <div class="mgroup">데모 이동</div>
+  <a href="라이브넘버_음성등록_시청자페이지.html" style="text-decoration:none;color:inherit"><div class="mitem">🎧 방송 데모 (음성·시청자)</div></a>
+  <a href="라이브넘버_랜딩페이지.html" style="text-decoration:none;color:inherit"><div class="mitem">🌐 서비스 소개 (랜딩)</div></a>
+  <div style="margin-top:26px;padding:10px;font-size:11.5px;color:#7d9a8b;border-top:1px solid rgba(255,255,255,.1)">지양하월시아<br>myungjoon90@gmail.com</div>
+</aside>
+<main>
+
+<!-- ═══════════ 대시보드 ═══════════ -->
+<div class="page on" id="p-dash">
+  <div class="topbar"><div><h1>대시보드</h1><div class="desc">오늘의 판매 현황을 한눈에 봅니다</div></div>
+  <div class="bar"><button class="btn gh sm">7일</button><button class="btn sm">14일</button><button class="btn gh sm">28일</button></div></div>
+  <div class="grid g4">
+    <div class="card stat"><div class="lb">최근 7일 결제완료</div><div class="v">4,835,000원</div><div class="s b-green badge">전주 대비 +12%</div></div>
+    <div class="card stat"><div class="lb">미입금 (대기)</div><div class="v" style="color:var(--red)">3건 · 275,000원</div><div class="s">기한 만료 시 2순위 승계</div></div>
+    <div class="card stat"><div class="lb">이번주 방송</div><div class="v">2회</div><div class="s">주문 47건 · 구매자 31명</div></div>
+    <div class="card stat"><div class="lb">발송 대기</div><div class="v">12건</div><div class="s">송장 엑셀 준비됨</div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <div class="panel-h"><h3>최근 라이브 매출</h3><span class="badge b-gray">무통장 + 카드</span></div>
+      <table><tr><th>방송일</th><th>제목</th><th>주문</th><th>결제완료</th><th>노쇼</th></tr>
+      <tr><td>07/12</td><td>7월 옵투사 특집</td><td>28건</td><td><b>2,940,000원</b></td><td><span class="badge b-red">1건</span></td></tr>
+      <tr><td>07/08</td><td>만상·옥선 실생</td><td>19건</td><td><b>1,895,000원</b></td><td><span class="badge b-green">0건</span></td></tr>
+      <tr><td>07/05</td><td>수입 픽스 개체</td><td>22건</td><td><b>2,310,000원</b></td><td><span class="badge b-red">2건</span></td></tr></table>
+    </div>
+    <div class="card">
+      <div class="panel-h"><h3>바로가기</h3></div>
+      <div class="bar" style="gap:10px">
+        <button class="btn" onclick="go('live')">🔴 라이브 상황실 열기</button>
+        <button class="btn gh" onclick="go('products')">상품 엑셀 업로드</button>
+        <button class="btn gh" onclick="go('orders')">미입금 관리</button>
+        <button class="btn gh" onclick="go('ship')">송장 엑셀 다운로드</button>
+      </div>
+      <div class="hint">💡 방송 시작 전: 상품 업로드 → 채팅 수집 설정에서 유튜브 링크 연결 → 상황실 열기 순서로 진행하세요.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 라이브 상황실 ═══════════ -->
+<div class="page" id="p-live">
+  <div class="topbar"><div><h1><span class="dot"></span>라이브 상황실</h1><div class="desc">7월 옵투사 특집 · 유튜브 연결됨 · 데모 시뮬레이션 작동 중</div></div>
+  <div class="bar"><button class="btn warn sm" id="simbtn" onclick="toggleSim()">⏸ 시뮬레이션 정지</button><button class="btn gh sm" onclick="go('orders')">방송 마감 → 주문 정리</button></div></div>
+  <div class="liveroom">
+    <div class="card">
+      <div class="panel-h"><h3>실시간 댓글</h3><span class="badge b-red">LIVE</span></div>
+      <div id="chatbox"></div>
+    </div>
+    <div class="card">
+      <div class="panel-h"><h3>상품 현황 <span id="prodsum" class="badge b-gray"></span></h3><span style="font-size:12px;color:var(--gray)">초록=예약됨 · 회색=판매완료 · 클릭=순위 보기</span></div>
+      <div id="prodgrid"></div>
+    </div>
+    <div>
+      <div class="card sideblock">
+        <div class="panel-h"><h3>오늘 매출</h3></div>
+        <div class="kv"><span>주문 인식</span><b id="s-orders">0건</b></div>
+        <div class="kv"><span>예약 금액</span><b id="s-amt">0원</b></div>
+        <div class="kv"><span>대기(2·3순위)</span><b id="s-wait">0명</b></div>
+      </div>
+      <div class="card sideblock">
+        <div class="panel-h"><h3>주문 인식 로그</h3></div>
+        <div id="paylist" style="max-height:250px;overflow-y:auto"></div>
+      </div>
+      <div class="card sideblock">
+        <div class="panel-h"><h3>수동 정정</h3></div>
+        <div class="bar"><input type="text" placeholder="상품번호" style="width:80px" id="fixno"><input type="text" placeholder="닉네임" style="width:100px" id="fixnick"><button class="btn sm" onclick="manualAdd()">추가</button></div>
+        <div class="hint">오인식 시 수동으로 주문자를 추가·삭제합니다</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ 채팅 수집 설정 ═══════════ -->
+<div class="page" id="p-collect">
+  <h1>채팅 수집 설정</h1><div class="desc">방송 시작 후 라이브 링크를 연결하면 댓글 수집이 시작됩니다</div>
+  <div class="grid g2">
+    <div class="card">
+      <div class="panel-h"><h3>▶️ 유튜브 라이브</h3><span class="badge b-green">공식 API · 안전</span></div>
+      <input type="text" placeholder="https://youtube.com/watch?v=..." style="width:100%;margin-bottom:10px">
+      <button class="btn" onclick="toast('데모: 수집이 시작되었습니다')">수집 시작</button>
+      <div class="hint">내 채널 인증(OAuth) 완료 상태 · 하루 무료 할당량 내 3~4시간 방송 가능</div>
+    </div>
+    <div class="card">
+      <div class="panel-h"><h3>🎵 틱톡 라이브</h3><span class="badge b-amber">베타 · 비공식 수집</span></div>
+      <input type="text" placeholder="@계정명" style="width:100%;margin-bottom:10px">
+      <button class="btn gh" onclick="toast('데모: 틱톡은 베타 기능입니다')">수집 시작 (베타)</button>
+      <div class="hint">⚠️ 틱톡은 공식 API가 없어 장애 가능성이 있습니다. 유튜브 병행을 권장합니다.</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="panel-h"><h3>🎧 음성 상품등록 (핸즈프리)</h3><a href="라이브넘버_음성등록_시청자페이지.html"><button class="btn sm">방송 데모에서 체험하기 →</button></a></div>
+    <div class="hint">상품을 미리 올리지 않아도 됩니다. 방송 중 “1번 옥선라인 4만원”이라고 말하면 서버가 방송 소리를 듣고 자동 등록하며, 시청자 페이지에 즉시 반영됩니다. 정정은 “1번 정정 4만 5천원”, 취소는 “1번 취소”.</div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="panel-h"><h3>주문 인식 규칙</h3></div>
+    <table><tr><th>인식 형태</th><th>예시</th><th>처리</th></tr>
+    <tr><td>번호만</td><td>35 · 035 · 35번</td><td><span class="badge b-green">주문</span></td></tr>
+    <tr><td>번호+구매 의사</td><td>35 구매 · 35번 주세요 · 35 찜</td><td><span class="badge b-green">주문</span></td></tr>
+    <tr><td>취소 표현</td><td>35 취소 · 35번 빼주세요</td><td><span class="badge b-red">취소</span></td></tr>
+    <tr><td>없는 상품번호</td><td>999번</td><td><span class="badge b-gray">무시 (일반 대화)</span></td></tr>
+    <tr><td>동일인 중복</td><td>같은 닉네임이 35 재입력</td><td><span class="badge b-gray">무시</span></td></tr></table>
+    <div class="hint">모든 댓글 원본은 시각과 함께 영구 보존되어 선착순 분쟁 시 증거로 사용됩니다.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 라이브 회차 관리 ═══════════ -->
+<div class="page" id="p-sessions">
+  <div class="topbar"><div><h1>라이브 회차 관리</h1><div class="desc">방송별 주문·매출·상품 리스트를 관리합니다</div></div><button class="btn">+ 새 라이브 만들기</button></div>
+  <div class="tabs"><button class="tab on">전체</button><button class="tab">진행중</button><button class="tab">종료</button></div>
+  <div class="card">
+    <table><tr><th>방송일시</th><th>제목</th><th>플랫폼</th><th>상품</th><th>주문</th><th>결제완료 합계</th><th>상태</th><th></th></tr>
+    <tr><td>07/14 20:00</td><td>7월 옵투사 특집</td><td>유튜브</td><td>64개</td><td>28건</td><td><b>2,940,000원</b></td><td><span class="badge b-red">진행중</span></td><td><button class="btn sm" onclick="go('live')">상황실</button></td></tr>
+    <tr><td>07/08 20:00</td><td>만상·옥선 실생</td><td>유튜브</td><td>51개</td><td>19건</td><td><b>1,895,000원</b></td><td><span class="badge b-gray">종료</span></td><td><button class="btn gh sm">주문서</button></td></tr>
+    <tr><td>07/05 20:00</td><td>수입 픽스 개체</td><td>유튜브</td><td>58개</td><td>22건</td><td><b>2,310,000원</b></td><td><span class="badge b-gray">종료</span></td><td><button class="btn gh sm">주문서</button></td></tr></table>
+  </div>
+</div>
+
+<!-- ═══════════ 주문 관리 ═══════════ -->
+<div class="page" id="p-orders">
+  <div class="topbar"><div><h1>주문 관리</h1><div class="desc">고객별로 자동 합산된 주문서입니다 · 배송비 1회 자동 적용</div></div>
+  <div class="bar"><button class="btn warn sm" onclick="toast('데모: 미입금 3명에게 알림을 발송했습니다')">📨 미입금 알림 발송</button><button class="btn gh sm" onclick="toast('데모: 주문내역 엑셀 다운로드')">엑셀 다운로드</button></div></div>
+  <div class="tabs"><button class="tab on">전체 8</button><button class="tab">미입금 3</button><button class="tab">입금완료 4</button><button class="tab">승계중 1</button></div>
+  <div class="card">
+    <table><tr><th>고객</th><th>구매 상품</th><th>합계(배송비 포함)</th><th>주문확인 링크</th><th>입금</th><th>주소</th><th>처리</th></tr>
+    <tr><td><span class="avatar">초</span>초록집사<br><small style="color:var(--gray)">김민정 · 010-****-1234</small></td><td>35번 옵투사 금 85,000<br>41번 백은무 45,000</td><td><b>134,000원</b></td><td><span class="badge b-green">열람함</span></td><td><span class="badge b-green">완료 (자동매칭)</span></td><td><span class="badge b-green">기존주소</span></td><td><button class="btn gh sm">상세</button></td></tr>
+    <tr><td><span class="avatar">다</span>다육사랑<br><small style="color:var(--gray)">박서연 · 010-****-5678</small></td><td>12번 만상 실생 120,000</td><td><b>124,000원</b></td><td><span class="badge b-green">열람함</span></td><td><span class="badge b-amber">미입금 · 18시간 경과</span></td><td><span class="badge b-green">입력됨</span></td><td><button class="btn warn sm" onclick="toast('데모: 2순위 하월홀릭님에게 승계 안내 발송')">2순위 승계</button></td></tr>
+    <tr><td><span class="avatar">주</span>주말농부<br><small style="color:var(--gray)">신규 고객</small></td><td>7번 옥선 라인 55,000</td><td><b>59,000원</b></td><td><span class="badge b-gray">미열람</span></td><td><span class="badge b-amber">미입금</span></td><td><span class="badge b-red">미입력</span></td><td><button class="btn gh sm" onclick="toast('데모: 링크 재발송')">링크 재발송</button></td></tr>
+    <tr><td><span class="avatar">하</span>하월홀릭<br><small style="color:var(--gray)">이지은 · 010-****-9012</small></td><td>23번 콤프토 교배 95,000<br>55번 유리전 38,000</td><td><b>137,000원</b></td><td><span class="badge b-green">열람함</span></td><td><span class="badge b-green">완료 (자동매칭)</span></td><td><span class="badge b-green">기존주소</span></td><td><button class="btn gh sm">상세</button></td></tr></table>
+    <div class="hint">입금자명이 달라도 SMS 금액·매핑 정보로 자동 매칭됩니다. 매칭 실패 건은 <b>입금 자동확인</b> 메뉴에서 후보를 승인하세요.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 입금 자동확인 ═══════════ -->
+<div class="page" id="p-deposits">
+  <div class="topbar"><div><h1>입금 자동확인</h1><div class="desc">문자(SMS) 입금 알림을 실시간 수신해 주문과 자동 매칭합니다 · 돈은 내 계좌로 직접 입금</div></div>
+  <button class="btn gh sm" onclick="toast('데모: 수동 확인 실행')">지금 확인 실행</button></div>
+  <div class="grid g3">
+    <div class="card stat"><div class="lb">오늘 입금 수신</div><div class="v">6건</div></div>
+    <div class="card stat"><div class="lb">자동 매칭 성공</div><div class="v" style="color:var(--green)">5건</div></div>
+    <div class="card stat"><div class="lb">확인 필요 후보</div><div class="v" style="color:var(--amber)">1건</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="panel-h"><h3>입금 내역</h3><span class="badge b-gray">부산은행 ***-1234 수신 중</span></div>
+    <table><tr><th>수신 시각</th><th>입금자명</th><th>금액</th><th>매칭 주문</th><th>상태</th></tr>
+    <tr><td>21:42</td><td>김민정</td><td>134,000원</td><td>초록집사 (35·41번)</td><td><span class="badge b-green">자동매칭</span></td></tr>
+    <tr><td>21:15</td><td>이지은</td><td>137,000원</td><td>하월홀릭 (23·55번)</td><td><span class="badge b-green">자동매칭</span></td></tr>
+    <tr><td>20:58</td><td>박서연아빠</td><td>124,000원</td><td>다육사랑? (금액 일치)</td><td><button class="btn warn sm" onclick="toast('데모: 후보 승인 → 매칭 완료')">후보 승인</button></td></tr></table>
+    <div class="hint">입금자명이 등록된 실명과 달라도 <b>금액 일치 + 닉네임 매핑 이력</b>으로 후보를 제안합니다. 승인 이력은 다음부터 자동 반영됩니다.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 포장·송장 ═══════════ -->
+<div class="page" id="p-ship">
+  <div class="topbar"><div><h1>포장·송장</h1><div class="desc">입금 완료 주문의 포장 리스트와 택배사 양식 엑셀</div></div>
+  <div class="bar"><button class="btn" onclick="toast('데모: 로젠 양식 엑셀 다운로드')">🚚 송장 엑셀 (로젠)</button><button class="btn gh" onclick="toast('데모: 포장 리스트 인쇄')">포장 리스트 인쇄</button></div></div>
+  <div class="card">
+    <table><tr><th>#</th><th>받는분</th><th>주소</th><th>상품 (포장 확인)</th><th>합계</th><th>송장번호</th></tr>
+    <tr><td>1</td><td>김민정</td><td>서울 강동구 ○○로 12, 101동</td><td>☑ 35번 옵투사 금 ☑ 41번 백은무</td><td>134,000</td><td><span class="badge b-gray">발급 대기</span></td></tr>
+    <tr><td>2</td><td>이지은</td><td>부산 해운대구 ○○길 8</td><td>☑ 23번 콤프토 ☐ 55번 유리전</td><td>137,000</td><td><span class="badge b-gray">발급 대기</span></td></tr>
+    <tr><td>3</td><td>정하늘</td><td>대구 수성구 ○○로 77</td><td>☑ 3번 베누스타</td><td>73,000</td><td><span class="badge b-green">6789-1234-5678</span></td></tr></table>
+    <div class="hint">송장 업로드 후 고객에게 발송 알림(알림톡/문자)이 자동 발송됩니다. 식물 특성상 월·화 발송 권장 설정도 가능합니다.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 상품 관리 ═══════════ -->
+<div class="page" id="p-products">
+  <div class="topbar"><div><h1>상품 관리</h1><div class="desc">개체별 사진·번호·가격 · 기본 재고 1개</div></div>
+  <div class="bar"><button class="btn" onclick="toast('데모: 기존 zong 엑셀 형식 그대로 업로드됩니다')">📄 엑셀 일괄 업로드</button><button class="btn gh" onclick="toast('데모: 개별 등록')">+ 개별 등록</button></div></div>
+  <div class="tabs"><button class="tab on">이번 방송 64</button><button class="tab">판매중 41</button><button class="tab">예약됨 15</button><button class="tab">판매완료 8</button></div>
+  <div class="card">
+    <table><tr><th>번호</th><th>사진</th><th>상품명</th><th>가격</th><th>재고</th><th>상태</th><th>1순위</th><th>대기</th></tr>
+    <tr><td><b>35</b></td><td>🪴</td><td>옵투사 금 (자구 2)</td><td>85,000</td><td>1</td><td><span class="badge b-green">예약됨</span></td><td>초록집사</td><td>하월홀릭 외 1</td></tr>
+    <tr><td><b>12</b></td><td>🪴</td><td>만상 실생 3년</td><td>120,000</td><td>1</td><td><span class="badge b-amber">미입금</span></td><td>다육사랑</td><td>주말농부</td></tr>
+    <tr><td><b>7</b></td><td>🪴</td><td>옥선 라인 선발</td><td>55,000</td><td>1</td><td><span class="badge b-green">예약됨</span></td><td>주말농부</td><td>—</td></tr>
+    <tr><td><b>3</b></td><td>🪴</td><td>베누스타 대품</td><td>68,000</td><td>1</td><td><span class="badge b-gray">판매완료</span></td><td>정하늘</td><td>—</td></tr>
+    <tr><td><b>41</b></td><td>🪴</td><td>백은무 중묘</td><td>45,000</td><td>1</td><td><span class="badge b-green">예약됨</span></td><td>초록집사</td><td>—</td></tr></table>
+    <div class="hint">셀 안에 사진이 박힌 기존 엑셀(zong 형식)을 그대로 올리면 사진 추출 + 번호·가격 자동 등록됩니다. 위탁 상품은 위탁자 표시·정산율이 함께 관리됩니다.</div>
+  </div>
+</div>
+
+<!-- ═══════════ 고객 관리 ═══════════ -->
+<div class="page" id="p-customers">
+  <div class="topbar"><div><h1>고객 관리</h1><div class="desc">닉네임↔실명 매핑 · 누적 구매 · 노쇼 이력</div></div>
+  <div class="bar"><input type="text" placeholder="닉네임, 이름, 연락처 검색"><button class="btn gh sm" onclick="toast('데모: 고객 리스트 다운로드')">다운로드</button></div></div>
+  <div class="grid g4">
+    <div class="card stat"><div class="lb">전체 고객</div><div class="v">217명</div></div>
+    <div class="card stat"><div class="lb">재구매 고객</div><div class="v">89명</div></div>
+    <div class="card stat"><div class="lb">VIP (100만+)</div><div class="v" style="color:var(--green)">14명</div></div>
+    <div class="card stat"><div class="lb">노쇼 이력</div><div class="v" style="color:var(--red)">7명</div></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <table><tr><th>닉네임</th><th>실명</th><th>연락처</th><th>유튜브 채널ID</th><th>누적 구매</th><th>구매 횟수</th><th>노쇼</th><th>등급</th></tr>
+    <tr><td>초록집사</td><td>김민정</td><td>010-****-1234</td><td><span class="badge b-blue">연결됨</span></td><td><b>1,840,000원</b></td><td>17회</td><td>0</td><td><span class="badge b-green">VIP</span></td></tr>
+    <tr><td>하월홀릭</td><td>이지은</td><td>010-****-9012</td><td><span class="badge b-blue">연결됨</span></td><td><b>960,000원</b></td><td>9회</td><td>0</td><td><span class="badge b-gray">단골</span></td></tr>
+    <tr><td>다육사랑</td><td>박서연</td><td>010-****-5678</td><td><span class="badge b-blue">연결됨</span></td><td><b>420,000원</b></td><td>4회</td><td>1</td><td><span class="badge b-amber">주의</span></td></tr>
+    <tr><td>주말농부</td><td colspan="2"><span class="badge b-gray">신규 · 주문확인 링크에서 자동 등록 예정</span></td><td><span class="badge b-blue">연결됨</span></td><td>—</td><td>—</td><td>—</td><td>—</td></tr></table>
+    <div class="hint">닉네임이 바뀌어도 유튜브 <b>채널 ID</b>로 같은 고객을 인식합니다. 노쇼 2회 이상 고객은 주문 시 경고 표시됩니다.</div>
+  </div>
+</div>
+
+</main>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ── 페이지 전환 ── */
+function go(p){
+  if(!p||!document.getElementById('p-'+p))return;
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));
+  document.getElementById('p-'+p).classList.add('on');
+  document.querySelectorAll('.mitem').forEach(e=>e.classList.toggle('on',e.dataset.p===p));
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.mitem').forEach(e=>e.onclick=()=>go(e.dataset.p));
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{t.parentNode.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');});
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('show'),2400);}
+
+/* ── 라이브 상황실 시뮬레이션 ── */
+const products={};
+[[3,'베누스타 대품',68000,'sold','정하늘'],[7,'옥선 라인 선발',55000,'avail'],[12,'만상 실생 3년',120000,'avail'],[16,'픽타 클레오파트라',150000,'avail'],[23,'콤프토 교배선발',95000,'avail'],[27,'수정 렌즈옵투사',72000,'avail'],[35,'옵투사 금 (자구2)',85000,'avail'],[41,'백은무 중묘',45000,'avail'],[48,'스플렌덴스',60000,'avail'],[55,'유리전 소묘',38000,'avail'],[60,'바디아 실생',52000,'avail']]
+.forEach(([no,nm,pr,st,buyer])=>{products[no]={no,nm,pr,claims:st==='sold'?[buyer]:[],sold:st==='sold'}});
+
+const script=[
+ ['다육사랑','안녕하세요~ 오늘도 왔어요',0],
+ ['초록집사','35번 주세요!',35],
+ ['하월홀릭','35',35],
+ ['주말농부','조명은 어떤거 쓰세요?',0],
+ ['다육사랑','12번 찜',12],
+ ['수집왕','35번이요!!',35],
+ ['초록집사','41 도 주세요',41],
+ ['봄비','16번 구매',16],
+ ['주말농부','7번 주세요',7],
+ ['하월홀릭','23번 찜이요',23],
+ ['수집왕','오늘 애들 상태 좋네요',0],
+ ['봄비','55 요',55],
+ ['새싹이','027 주세요',27],
+ ['다육사랑','48번 구매합니다',48],
+ ['수집왕','60번!',60],
+];
+let si=0, simOn=true, orders=0, amt=0, waits=0;
+const chatbox=document.getElementById('chatbox');
+
+function renderProds(){
+  const g=document.getElementById('prodgrid');g.innerHTML='';
+  let avail=0,rsv=0,sold=0;
+  Object.values(products).forEach(p=>{
+    const d=document.createElement('div');
+    let cls='pcard',st='';
+    if(p.sold){cls+=' sold';st='<span class="badge b-gray">판매완료</span>';sold++;}
+    else if(p.claims.length){cls+=' rsv';st='<span class="badge b-green">예약 · '+p.claims[0]+'</span>';rsv++;}
+    else{st='<span class="badge b-gray" style="background:#fff;border:1px dashed var(--line)">판매중</span>';avail++;}
+    d.className=cls;
+    d.innerHTML='<div class="no">'+p.no+'번</div><div class="nm">'+p.nm+'</div><div class="pr">'+p.pr.toLocaleString()+'원</div><div class="st">'+st+'</div>'+(p.claims.length>1?'<div class="wq">대기 '+(p.claims.length-1)+'</div>':'');
+    d.onclick=()=>toast(p.no+'번 순위: '+(p.claims.length?p.claims.map((c,i)=>(i+1)+'순위 '+c).join(' · '):'주문 없음'));
+    g.appendChild(d);
+  });
+  document.getElementById('prodsum').textContent='판매중 '+avail+' · 예약 '+rsv+' · 완료 '+sold;
+}
+function addChat(nick,msg,no){
+  const p=products[no];
+  const d=document.createElement('div');
+  let cls='cmsg',tag='';
+  if(no&&p&&!p.sold){
+    if(p.claims.includes(nick)){/*dup*/}
+    else{
+      p.claims.push(nick);
+      const rank=p.claims.length;
+      if(rank===1){cls+=' hit';tag='<span class="rk">✅ 1순위 확보</span>';orders++;amt+=p.pr;
+        log(nick+' → '+no+'번 '+p.nm+' <b>'+p.pr.toLocaleString()+'원</b> <span class="badge b-green">1순위</span>');}
+      else{cls+=' wait';tag='<span class="rk">⏳ '+rank+'순위 대기</span>';waits++;
+        log(nick+' → '+no+'번 <span class="badge b-amber">'+rank+'순위 대기</span>');}
+    }
+  }
+  d.className=cls;d.innerHTML='<b>'+nick+'</b> '+msg+tag;
+  chatbox.appendChild(d);chatbox.scrollTop=chatbox.scrollHeight;
+  document.getElementById('s-orders').textContent=orders+'건';
+  document.getElementById('s-amt').textContent=amt.toLocaleString()+'원';
+  document.getElementById('s-wait').textContent=waits+'명';
+  renderProds();
+}
+function log(html){
+  const l=document.getElementById('paylist');
+  const d=document.createElement('div');d.className='kv';d.innerHTML='<span style="font-size:12px">'+html+'</span>';
+  l.prepend(d);
+}
+function tick(){
+  if(!simOn)return;
+  if(si<script.length){const[n,m,no]=script[si++];addChat(n,m,no);}
+  else{ // 랜덤 반복
+    const nicks=['새싹이','봄비','수집왕','달빛','초보집사'];
+    const nos=Object.keys(products);
+    if(Math.random()<.5){const no=nos[Math.floor(Math.random()*nos.length)];addChat(nicks[Math.floor(Math.random()*nicks.length)],no+'번 주세요',+no);}
+    else addChat(nicks[Math.floor(Math.random()*nicks.length)],['상태 너무 좋아요','다음 방송 언제예요?','배송비 얼마예요?','오늘 득템했다ㅎㅎ'][Math.floor(Math.random()*4)],0);
+  }
+}
+function toggleSim(){simOn=!simOn;document.getElementById('simbtn').textContent=simOn?'⏸ 시뮬레이션 정지':'▶ 시뮬레이션 재개';}
+function manualAdd(){
+  const no=+document.getElementById('fixno').value, nick=document.getElementById('fixnick').value||'수동입력';
+  if(products[no]){addChat(nick,'(관리자 수동 추가)',no);toast(no+'번에 '+nick+' 추가됨');}
+  else toast('해당 번호 상품이 없습니다');
+}
+renderProds();
+setInterval(tick,2200);
+</script>
+</body>
+</html>

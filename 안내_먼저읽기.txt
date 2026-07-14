@@ -1,0 +1,21 @@
+[라이브넘버 데모 배포 폴더 — 사용 방법]
+
+1. 이 폴더에 아래 HTML 파일 3개를 복사해 넣으세요 (같은 outputs 폴더에 있습니다):
+   - 라이브넘버_랜딩페이지.html
+   - 라이브넘버_관리자화면.html
+   - 라이브넘버_음성등록_시청자페이지.html
+
+   → 완성되면 이 폴더 안 파일은 총 7개:
+     index.html / Procfile / requirements.txt / 안내_먼저읽기.txt + HTML 3개
+
+2. github.com 로그인 → New repository → 이름: livenumber-demo → Create
+3. "uploading an existing file" 클릭 → 이 폴더의 파일 전부(안내_먼저읽기.txt는 빼도 됨)를
+   끌어다 놓고 → Commit changes
+4. railway.app → New Project → Deploy from GitHub repo → livenumber-demo 선택
+5. 배포가 끝나면 Settings → Networking → Generate Domain 클릭
+6. 생성된 주소(예: livenumber-demo.up.railway.app)가 공유 링크입니다.
+   열면 랜딩페이지가 뜨고, 버튼으로 관리자 데모·방송 데모까지 이동됩니다.
+
+* 이 데모는 눈으로 보는 시연용(가짜 데이터)이며 실제 판매 데이터와 연결되어 있지 않습니다.
+* 수정하고 싶은 문구가 있으면 HTML 파일을 수정 후 GitHub에 다시 업로드하면
+  Railway가 자동으로 재배포합니다.

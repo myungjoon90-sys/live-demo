@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>라이브넘버 — 핸즈프리 음성등록 + 시청자 페이지 데모</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --green:#1a7a4a; --green-dark:#115c37; --green-light:#e8f5ee;
+  --ink:#1c2320; --gray:#5d6b64; --line:#e3e9e5; --bg:#f4f7f5;
+  --amber:#b47708; --amber-bg:#fdf3dc; --red:#c9412c; --red-bg:#fdeae6;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Pretendard',-apple-system,sans-serif;color:var(--ink);background:var(--bg);font-size:14px;line-height:1.55}
+button{font-family:inherit;cursor:pointer}
+.top{background:#122b1e;color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.top .lg{font-weight:800;font-size:17px}
+.top .lg b{color:#6fd39e}
+.top small{color:#9fbcac;font-size:12.5px}
+.wrap{display:grid;grid-template-columns:1fr 420px;gap:18px;padding:18px 24px;max-width:1400px;margin:0 auto;align-items:start}
+h2{font-size:16px;margin-bottom:2px}
+.desc{font-size:12.5px;color:var(--gray);margin-bottom:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.b-green{background:var(--green-light);color:var(--green)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-gray{background:#eef1ef;color:var(--gray)}
+.btn{background:var(--green);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-size:13.5px;font-weight:700}
+.btn:hover{background:var(--green-dark)}
+
+/* 판매자: 음성 등록 */
+#hfbtn{width:100%;padding:16px;font-size:15px;border-radius:12px;margin-bottom:8px}
+#micbtn{width:100%;padding:13px;font-size:14px;border-radius:12px;border:1.5px solid var(--green);background:#fff;color:var(--green);font-weight:700}
+#micbtn.rec,#hfbtn.rec{background:var(--red);color:#fff;border-color:var(--red);animation:pul 1.2s infinite}
+@keyframes pul{50%{opacity:.75}}
+#heard{min-height:44px;background:var(--bg);border-radius:9px;padding:10px 12px;margin-top:10px;font-size:14px;color:var(--gray)}
+#heard b{color:var(--ink)}
+.parse{display:grid;grid-template-columns:70px 1fr 110px 70px;gap:8px;margin-top:10px}
+.parse input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;width:100%}
+.parse label{font-size:11px;color:var(--gray);font-weight:700;display:block;margin-bottom:3px}
+#plist{margin-top:14px;max-height:300px;overflow-y:auto}
+.prow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:13.5px}
+.prow .no{font-weight:800;font-size:15px;width:44px}
+.prow .nm{flex:1}
+.prow .pr{font-weight:700}
+.hint{font-size:12px;color:var(--gray);background:var(--green-light);border-radius:8px;padding:8px 12px;margin-top:10px}
+.hint.warn{background:var(--amber-bg)}
+
+/* 시청자 페이지 (폰 프레임) */
+.phone{background:#111;border-radius:26px;padding:10px;box-shadow:0 18px 50px rgba(0,0,0,.25);position:sticky;top:16px}
+.scr{background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;height:760px}
+.vid{background:linear-gradient(135deg,#173626,#0d2318);color:#cfe8db;height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+.vid .lv{position:absolute;top:10px;left:10px;background:var(--red);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:6px}
+.vid .vw{position:absolute;top:10px;right:10px;font-size:11px;color:#9fbcac}
+.stabs{display:flex;border-bottom:1px solid var(--line);flex-shrink:0}
+.stab{flex:1;text-align:center;padding:11px;font-size:13.5px;font-weight:700;color:var(--gray);border-bottom:2.5px solid transparent;background:#fff;border-radius:0;border-top:none;border-left:none;border-right:none}
+.stab.on{color:var(--green);border-bottom-color:var(--green)}
+#vlist,#cart{flex:1;overflow-y:auto;padding:10px 12px}
+.vitem{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.vitem .ph{width:52px;height:52px;border-radius:9px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.vitem .inf{flex:1;min-width:0}
+.vitem .t1{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vitem .t2{font-size:14px;font-weight:800}
+.vitem .t3{font-size:11px;color:var(--gray)}
+.zzim{background:var(--red);color:#fff;border:none;border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:800;flex-shrink:0}
+.zzim:disabled{background:#d5dbd7;cursor:default}
+.zzim.wait{background:var(--amber)}
+.chatbar{border-top:1px solid var(--line);padding:9px 12px;display:flex;gap:8px;align-items:center;flex-shrink:0;background:#fff}
+.chatbar .pv{width:38px;height:38px;border-radius:8px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:18px;position:relative;cursor:pointer;border:1.5px solid var(--green)}
+.chatbar .pv .n{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;font-size:9.5px;font-weight:800;border-radius:99px;padding:1px 5px}
+.chatbar input{flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px}
+#vchat{padding:8px 12px;font-size:12.5px;color:var(--gray);max-height:92px;overflow-y:auto;flex-shrink:0;background:#fafcfa;border-top:1px solid var(--line)}
+#vchat b{color:var(--ink)}
+.notice{font-size:10.5px;color:var(--amber);background:var(--amber-bg);padding:6px 12px;flex-shrink:0}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1c2320;color:#fff;padding:11px 20px;border-radius:10px;font-size:13.5px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}.phone{position:static}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="lg">라이브<b>넘버</b> <small>· 핸즈프리 음성 등록 → 시청자 페이지 실시간 반영 데모</small></div>
+  <div style="display:flex;gap:14px;align-items:center">
+    <small>왼쪽에서 상품이 등록되면 → 오른쪽 시청자 화면에 즉시 나타납니다</small>
+    <a href="라이브넘버_관리자화면.html" style="color:#6fd39e;font-size:12.5px;font-weight:700;text-decoration:none">🖥️ 관리자 데모</a>
+    <a href="라이브넘버_랜딩페이지.html" style="color:#6fd39e;font-size:12.5px;font-weight:700;text-decoration:none">🌐 서비스 소개</a>
+  </div>
+</div>
+
+<div class="wrap">
+<!-- ═══════ 판매자 화면 ═══════ -->
+<div>
+  <div class="card">
+    <h2>🎙️ 방송 중 음성 상품등록 (판매자 화면)</h2>
+    <div class="desc">핸드폰 1대 운영: <b>핸즈프리 모드</b>를 켜두면 버튼 없이, <b>“1번 옥선라인 4만원”</b> 패턴의 말만 골라 자동 등록합니다</div>
+    <button id="hfbtn" class="btn" onclick="handsfree()">🎧 핸즈프리 상시 인식 켜기 (버튼 없이 자동)</button>
+    <button id="micbtn" onclick="mic()">🎙️ 또는 한 번씩 누르고 말하기</button>
+    <div id="heard">🔎 인식된 말이 여기 표시됩니다 — 마이크가 없으면 아래 칸에 직접 입력해보세요</div>
+    <div class="parse">
+      <div><label>번호</label><input id="f-no" placeholder="27"></div>
+      <div><label>상품명</label><input id="f-nm" placeholder="렌즈옵투사"></div>
+      <div><label>가격</label><input id="f-pr" placeholder="72000"></div>
+      <div><label>&nbsp;</label><button class="btn" style="width:100%" onclick="regist()">등록</button></div>
+    </div>
+    <div class="hint">🎧 핸즈프리 모드: “번호+가격” 패턴이 들릴 때만 등록하고 나머지 말(잡담·설명)은 전부 무시합니다. 등록되면 채팅창에 “📢 판매 시작!” 알림이 올라와 방송 화면에서 눈으로 확인됩니다. 말로 정정·취소도 됩니다: <b>“1번 정정 4만 5천원”</b> · <b>“1번 취소”</b></div>
+    <div class="hint warn">📱 실제 서비스 구조: 핸드폰에서는 아무것도 하지 않습니다. <b>서버가 유튜브 라이브 방송 소리를 직접 들으면서</b> 똑같이 인식·등록합니다. 사진도 등록 순간의 <b>방송 화면을 자동 캡처</b>해 저장합니다. 등록 전에 들어온 주문 댓글(“1번이요”)도 번호로 대기시켰다가 상품이 등록되면 자동 연결됩니다. 이 데모는 같은 로직을 PC 마이크로 체험하는 것입니다.</div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>등록된 상품 <span id="pcnt" class="badge b-gray"></span></h2>
+    <div class="desc">시청자 화면(오른쪽)과 실시간 동기화됩니다</div>
+    <div id="plist"></div>
+  </div>
+</div>
+
+<!-- ═══════ 시청자 화면 ═══════ -->
+<div class="phone"><div class="scr">
+  <div class="vid">
+    <span class="lv">● LIVE</span><span class="vw">👁 143명</span>
+    <div style="font-size:38px">🌱</div>
+    <div style="font-size:13px;margin-top:6px">지양하월시아 라이브 (영상 영역)</div>
+  </div>
+  <div class="stabs">
+    <button class="stab on" id="t-list" onclick="vtab('list')">라이브 판매상품 <span id="vcnt">0</span></button>
+    <button class="stab" id="t-cart" onclick="vtab('cart')">장바구니 <span id="ccnt">0</span></button>
+  </div>
+  <div id="vlist"></div>
+  <div id="cart" style="display:none"></div>
+  <div class="notice">상품은 라이브 종료 후 24시간 내 결제 가능해요 · 미결제 시 다음 대기자에게 순서가 넘어가요</div>
+  <div id="vchat"></div>
+  <div class="chatbar">
+    <div class="pv" onclick="vtab('list')" title="판매상품 열기">🪴<span class="n" id="pvn">0</span></div>
+    <input placeholder="채팅 입력 (숫자만 쳐도 주문돼요!)" id="vmsg" onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="btn" style="border-radius:99px;padding:9px 14px" onclick="sendChat()">전송</button>
+  </div>
+</div></div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ═══════ 상태 ═══════ */
+let prods=[]; // {no,nm,pr,claims:[]}
+const MY='나(시청자)';
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('show'),2600);}
+
+/* ═══════ 한국어 가격 파서 ═══════ */
+function parsePrice(s){
+  s=s.replace(/\s/g,'').replace(/원/g,'');
+  if(/^\d+$/.test(s)) return +s;
+  let total=0, m;
+  m=s.match(/(\d+)만/); if(m) total+=(+m[1])*10000;
+  m=s.match(/만(\d+)천/); if(m) total+=(+m[1])*1000;
+  else{ m=s.match(/(\d+)천/); if(m&&!/만/.test(s.slice(0,m.index))) total+=(+m[1])*1000; }
+  if(total===0){ m=s.match(/(\d+)/); if(m) total=+m[1]; }
+  return total;
+}
+/* "27번 렌즈옵투사 7만 2천원" → {no,nm,pr} */
+function parseSpeech(t){
+  t=t.trim();
+  const noM=t.match(/^0*(\d+)\s*번?/);
+  const no=noM?+noM[1]:null;
+  let rest=noM?t.slice(noM[0].length).trim():t;
+  const prM=rest.match(/([\d만천\s]+원|\d+\s*만\s*\d*\s*천?\s*원?|\d{4,})\s*$/);
+  let pr=null,nm=rest;
+  if(prM){pr=parsePrice(prM[1]);nm=rest.slice(0,prM.index).trim();}
+  return {no,nm,pr};
+}
+
+/* ═══════ 음성 명령 처리 (등록·정정·취소) ═══════ */
+function processCommand(t){
+  let m=t.match(/^0*(\d+)\s*번?\s*취소/);
+  if(m){const no=+m[1],i=prods.findIndex(p=>p.no===no);
+    if(i>=0){prods.splice(i,1);vchatAdd('📢 판매자',no+'번 판매 취소');render();
+      document.getElementById('heard').innerHTML='🗑️ <b>'+no+'번 취소됨</b>';return true;}
+    return false;}
+  m=t.match(/^0*(\d+)\s*번?\s*(정정|수정)\s*(.+)/);
+  if(m){const no=+m[1],p=prods.find(x=>x.no===no),pr=parsePrice(m[3]);
+    if(p&&pr){p.pr=pr;vchatAdd('📢 판매자',no+'번 가격 정정 → <b>'+pr.toLocaleString()+'원</b>');render();
+      document.getElementById('heard').innerHTML='✏️ <b>'+no+'번 → '+pr.toLocaleString()+'원 정정됨</b>';return true;}
+    return false;}
+  const p=parseSpeech(t);
+  if(p.no&&p.pr&&p.pr>=1000){registAuto(p.no,p.nm||'이름 없음',p.pr);return true;}
+  return false;
+}
+function registAuto(no,nm,pr){
+  if(prods.find(p=>p.no===no)){document.getElementById('heard').innerHTML='⚠️ '+no+'번은 이미 등록됨 (정정하려면 “'+no+'번 정정 가격”)';return;}
+  prods.unshift({no,nm,pr,claims:[]});
+  document.getElementById('heard').innerHTML='✅ <b>'+no+'번 '+nm+' '+pr.toLocaleString()+'원</b> 자동 등록 — 시청자 화면 반영';
+  vchatAdd('📢 판매자','<b>'+no+'번 '+nm+' '+pr.toLocaleString()+'원</b> 판매 시작!');
+  render();
+}
+
+/* ═══════ 핸즈프리 상시 인식 ═══════ */
+let hf=null,hfOn=false;
+function handsfree(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('이 브라우저는 음성 인식을 지원하지 않습니다. 아래 칸에 직접 입력해보세요.');return;}
+  const btn=document.getElementById('hfbtn');
+  if(hfOn){hfOn=false;hf.stop();btn.classList.remove('rec');btn.textContent='🎧 핸즈프리 상시 인식 켜기 (버튼 없이 자동)';return;}
+  hfOn=true;btn.classList.add('rec');btn.textContent='🔴 상시 인식 중 — 잡담 무시, “번호+가격” 패턴만 자동 등록 (누르면 종료)';
+  hf=new SR();hf.lang='ko-KR';hf.continuous=true;hf.interimResults=false;
+  hf.onresult=e=>{
+    const t=e.results[e.results.length-1][0].transcript.trim();
+    document.getElementById('heard').innerHTML='🔎 <b>'+t+'</b>';
+    if(!processCommand(t))document.getElementById('heard').innerHTML+=' <span style="color:var(--gray)">— 상품 패턴 아님, 무시</span>';
+  };
+  hf.onend=()=>{if(hfOn)try{hf.start()}catch(e){}};
+  hf.onerror=e=>{if(e.error==='not-allowed'){hfOn=false;btn.classList.remove('rec');toast('마이크 권한을 허용해주세요');}};
+  hf.start();
+}
+
+/* ═══════ 버튼 모드 (한 번씩) ═══════ */
+let rec=null,recOn=false;
+function mic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('이 브라우저는 음성 인식을 지원하지 않습니다.');return;}
+  if(recOn){rec.stop();return;}
+  rec=new SR();rec.lang='ko-KR';rec.interimResults=true;
+  const btn=document.getElementById('micbtn');
+  rec.onstart=()=>{recOn=true;btn.classList.add('rec');btn.textContent='🔴 듣는 중... (다시 누르면 종료)';};
+  rec.onend=()=>{recOn=false;btn.classList.remove('rec');btn.textContent='🎙️ 또는 한 번씩 누르고 말하기';};
+  rec.onresult=e=>{
+    const t=Array.from(e.results).map(r=>r[0].transcript).join('');
+    document.getElementById('heard').innerHTML='🔎 <b>'+t+'</b>';
+    const p=parseSpeech(t);
+    if(p.no)document.getElementById('f-no').value=p.no;
+    if(p.nm)document.getElementById('f-nm').value=p.nm;
+    if(p.pr)document.getElementById('f-pr').value=p.pr;
+    if(e.results[e.results.length-1].isFinal && p.no && p.pr){regist();rec.stop();}
+  };
+  rec.onerror=e=>{toast('음성 인식 오류: '+e.error+' — 직접 입력해보세요');};
+  rec.start();
+}
+
+/* ═══════ 수동 등록 ═══════ */
+function regist(){
+  const no=+document.getElementById('f-no').value,
+        nm=document.getElementById('f-nm').value.trim()||'이름 없음',
+        pr=+document.getElementById('f-pr').value;
+  if(!no||!pr){toast('번호와 가격을 확인해주세요');return;}
+  if(prods.find(p=>p.no===no)){toast(no+'번은 이미 등록되어 있습니다');return;}
+  ['f-no','f-nm','f-pr'].forEach(i=>document.getElementById(i).value='');
+  registAuto(no,nm,pr);
+}
+
+/* ═══════ 렌더 ═══════ */
+function render(){
+  const pl=document.getElementById('plist');pl.innerHTML='';
+  prods.forEach(p=>{
+    const d=document.createElement('div');d.className='prow';
+    const st=p.claims.length?'<span class="badge b-green">예약 · '+p.claims[0]+(p.claims.length>1?' (대기 '+(p.claims.length-1)+')':'')+'</span>':'<span class="badge b-gray">판매중</span>';
+    d.innerHTML='<span class="no">'+p.no+'번</span><span class="nm">'+p.nm+'</span><span class="pr">'+p.pr.toLocaleString()+'원</span>'+st;
+    pl.appendChild(d);
+  });
+  document.getElementById('pcnt').textContent=prods.length+'개';
+
+  const vl=document.getElementById('vlist');vl.innerHTML='';
+  prods.forEach(p=>{
+    const d=document.createElement('div');d.className='vitem';
+    const mine=p.claims.includes(MY);
+    let btn;
+    if(mine) btn='<button class="zzim" disabled>담김 ✓</button>';
+    else if(p.claims.length) btn='<button class="zzim wait" onclick="zzim('+p.no+')">대기 '+(p.claims.length)+'</button>';
+    else btn='<button class="zzim" onclick="zzim('+p.no+')">👍 찜!</button>';
+    d.innerHTML='<div class="ph">🪴</div><div class="inf"><div class="t1">'+p.no+'번 · '+p.nm+'</div><div class="t2">'+p.pr.toLocaleString()+'원</div><div class="t3">수량 1개'+(p.claims.length?' · '+p.claims[0]+'님 예약':'')+'</div></div>'+btn;
+    vl.appendChild(d);
+  });
+  document.getElementById('vcnt').textContent=prods.length;
+  document.getElementById('pvn').textContent=prods.length;
+
+  const mine=prods.filter(p=>p.claims.includes(MY));
+  const c=document.getElementById('cart');c.innerHTML='';
+  let sum=0;
+  mine.forEach(p=>{
+    const rank=p.claims.indexOf(MY)+1;
+    const d=document.createElement('div');d.className='vitem';
+    d.innerHTML='<div class="ph">🪴</div><div class="inf"><div class="t1">'+p.no+'번 · '+p.nm+'</div><div class="t2">'+p.pr.toLocaleString()+'원</div><div class="t3">'+(rank===1?'✅ 1순위 — 결제 가능':'⏳ '+rank+'순위 대기 — 앞 순위 미결제 시 자동 안내')+'</div></div>'+(rank===1?'<button class="zzim" style="background:var(--green)" onclick="toast(\'데모: 결제 페이지로 이동합니다\')">결제</button>':'');
+    c.appendChild(d);
+    if(rank===1)sum+=p.pr;
+  });
+  if(mine.length===0)c.innerHTML='<div style="text-align:center;color:var(--gray);padding:40px 0">찜한 상품이 없습니다<br><small>판매상품에서 👍찜! 을 눌러보세요</small></div>';
+  else{const s=document.createElement('div');s.style.cssText='padding:12px 4px;font-weight:800;text-align:right';s.textContent='결제 예정 합계: '+sum.toLocaleString()+'원 (+배송비 1회)';c.appendChild(s);}
+  document.getElementById('ccnt').textContent=mine.length;
+}
+
+/* ═══════ 시청자 동작 ═══════ */
+function zzim(no){
+  const p=prods.find(x=>x.no===no);
+  if(!p||p.claims.includes(MY))return;
+  p.claims.push(MY);
+  const rank=p.claims.length;
+  if(rank===1){toast('👍 '+no+'번 찜 완료! 1순위로 장바구니에 담겼어요');vchatAdd('🔔 알림','<b>'+MY+'</b>님이 '+no+'번을 찜했어요!');}
+  else{toast('⏳ '+no+'번은 이미 예약되어 '+rank+'순위 대기로 등록됐어요');}
+  render();
+}
+function vtab(t){
+  document.getElementById('vlist').style.display=t==='list'?'block':'none';
+  document.getElementById('cart').style.display=t==='cart'?'block':'none';
+  document.getElementById('t-list').classList.toggle('on',t==='list');
+  document.getElementById('t-cart').classList.toggle('on',t==='cart');
+}
+function vchatAdd(n,m){
+  const c=document.getElementById('vchat');
+  const d=document.createElement('div');d.innerHTML='<b>'+n+'</b> '+m;
+  c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+function sendChat(){
+  const i=document.getElementById('vmsg'),t=i.value.trim();if(!t)return;i.value='';
+  vchatAdd(MY,t);
+  const m=t.match(/^0*(\d+)\s*번?/);
+  if(m){const p=prods.find(x=>x.no===+m[1]);
+    if(p){zzim(p.no);vchatAdd('🤖 라이브넘버','댓글 주문 인식 → '+p.no+'번 '+(p.claims.indexOf(MY)+1)+'순위 등록');}
+  }
+}
+
+/* ═══════ 시작 데이터 ═══════ */
+[[1,'옥선 라인',40000],[2,'베누스타 실생',35000],[3,'옵투사 금',85000]].forEach(([no,nm,pr])=>prods.push({no,nm,pr,claims:[]}));
+prods[2].claims.push('초록집사');
+vchatAdd('공룡0971','안녕하세유~^^');
+vchatAdd('융정','오늘 애들 상태 좋네요');
+render();
+</script>
+</body>
+</html>
